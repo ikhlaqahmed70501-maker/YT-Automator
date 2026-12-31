@@ -21,7 +21,7 @@ from yt_automator.topics import keywords
 from yt_automator.web import make_session
 
 logger = logging.getLogger(__name__)
-MIN_FOUND_RATIO = 0.6
+MIN_FOUND_RATIO = 0.3
 _BANNED = re.compile(r"subscrib|youtube|notification|bell icon|like button|logo|watermark", re.IGNORECASE)
 
 
@@ -84,7 +84,7 @@ def choose_video_file(files: list[dict[str, Any]], size: tuple[int, int]) -> dic
 class VisualFetcher:
     def __init__(self, settings: Settings, db: Database, ai: AIClient, session: requests.Session | None = None):
         self.db, self.ai = db, ai
-        self.api_headers = {"Authorization": settings.pexels_api_key}
+        self.api_headers = {"Authorization": settings.pexels_api_key}; self.pexels_key = settings.pexels_api_key
         self.pixabay_key = settings.pixabay_api_key
         self.session = session or make_session(settings.wikimedia_contact)
 
@@ -117,9 +117,9 @@ class VisualFetcher:
         """The first source with an unused result."""
         text = query.query
         return ((query.source == "archive" and self._search_commons(text, used))
-                or self._search("video", text, spec, used)
+                or (self.pexels_key and self._search("video", text, spec, used))
                 or (self.pixabay_key and self._search_pixabay(text, spec, used))
-                or self._search("photo", text, spec, used) or None)
+                or (self.pexels_key and self._search("photo", text, spec, used)) or self._search_commons(text, used) or None)
 
     def _search_pixabay(self, query: str, spec: FormatSpec, used: set[str]) -> dict[str, Any] | None:
         try:
